@@ -1,0 +1,8 @@
+#!/bin/bash
+# ติดตั้ง k3s server (มี Traefik ingress + local-path storage มาให้)
+set -euxo pipefail
+PUBLIC_IP=$(curl -fsS --retry 5 https://api.ipify.org)
+curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL="${k3s_channel}" sh -s - server \
+  --tls-san "$PUBLIC_IP" \
+  --node-name "${name}" \
+  --write-kubeconfig-mode 644

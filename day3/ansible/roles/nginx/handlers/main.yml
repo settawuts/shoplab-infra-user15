@@ -1,0 +1,6 @@
+---
+# Day 3 · Part B ขั้น B.2: handler 2 ตัวฟัง topic เดียวกัน "Nginx config changed"
+# TODO 1 "Validate nginx config": command nginx -t, changed_when: false, listen: Nginx config changed
+# TODO 2 "Reload nginx": service nginx state reloaded, listen: Nginx config changed
+# (ลำดับสำคัญ: validate ก่อน ถ้า config ผิดจะ fail ก่อนที่จะ reload)
+[]

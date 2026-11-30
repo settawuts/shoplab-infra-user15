@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+[Unit]
+Description=ShopLab Backoffice
+After=network-online.target
+
+[Service]
+User=backoffice
+EnvironmentFile=/etc/backoffice.env
+ExecStart=/usr/bin/python3 {{ backoffice_app_dir }}/app.py
+Restart=on-failure
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

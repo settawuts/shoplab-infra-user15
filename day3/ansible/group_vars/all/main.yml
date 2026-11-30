@@ -1,0 +1,6 @@
+---
+student_id: "{{ lookup('ansible.builtin.env', 'STUDENT_ID') }}"
+shop_db_name: shoplab
+shop_db_user: backoffice
+shop_db_password: "{{ vault_shop_db_password }}"   # มาจาก vault.yml (เข้ารหัส)
+shop_db_host: "{{ hostvars[groups['role_db'][0]].private_ip_address }}"

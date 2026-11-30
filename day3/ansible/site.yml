@@ -1,0 +1,10 @@
+---
+# Day 3 · Part B ขั้น B.3: Playbook หลัก (เขียนเอง)
+# TODO play 1 "Baseline ทุกเครื่อง":      hosts all,      become true, roles: common
+# TODO play 2 "Database tier":           hosts role_db,  become true, roles: postgresql
+# TODO play 3 "Web tier (Backoffice)":   hosts role_web, become true, roles: backoffice_app แล้ว nginx
+#   post_tasks:
+#     - uri ไปที่ http://127.0.0.1/healthz  (return_content, register, retries 5, delay 3,
+#       until status == 200, changed_when: false)
+#     - assert ว่าคำว่า 'db=ok' อยู่ใน content
+[]

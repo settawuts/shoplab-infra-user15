@@ -1,0 +1,54 @@
+---
+- name: ติดตั้ง dependency ของแอป
+  ansible.builtin.apt:
+    name: [python3, python3-psycopg2]
+    state: present
+
+- name: สร้าง system user
+  ansible.builtin.user:
+    name: backoffice
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+
+- name: สร้างโฟลเดอร์แอป
+  ansible.builtin.file:
+    path: "{{ backoffice_app_dir }}"
+    state: directory
+    owner: root
+    group: backoffice
+    mode: "0750"
+
+- name: Deploy แอป Backoffice
+  ansible.builtin.copy:
+    src: app.py
+    dest: "{{ backoffice_app_dir }}/app.py"
+    owner: root
+    group: backoffice
+    mode: "0640"
+  notify: Restart backoffice
+
+- name: ไฟล์ environment (มี DB password จาก Vault)
+  ansible.builtin.template:
+    src: backoffice.env.j2
+    dest: /etc/backoffice.env
+    owner: root
+    group: backoffice
+    mode: "0640"
+  diff: false
+  no_log: true
+  notify: Restart backoffice
+
+- name: ติดตั้ง Systemd unit
+  ansible.builtin.template:
+    src: backoffice.service.j2
+    dest: /etc/systemd/system/backoffice.service
+    mode: "0644"
+  notify: Restart backoffice
+
+- name: เปิด service
+  ansible.builtin.systemd_service:
+    name: backoffice
+    state: started
+    enabled: true
+    daemon_reload: true

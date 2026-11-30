@@ -1,0 +1,3 @@
+---
+# day3/setup.sh จะสร้าง vault.yml จากไฟล์นี้ด้วยรหัสสุ่ม แล้วเข้ารหัสด้วย ansible-vault
+vault_shop_db_password: CHANGE_ME

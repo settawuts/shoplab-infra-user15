@@ -1,0 +1,11 @@
+lab.env
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+tfplan
+*.tfplan
+crash.log
+day3/ansible/inventory/shoplab.azure_rm.yml
+day3/ansible/group_vars/all/vault.yml
+*.retry

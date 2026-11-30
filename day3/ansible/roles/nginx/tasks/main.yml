@@ -1,0 +1,9 @@
+---
+# Day 3 · Part B ขั้น B.2: role nginx (reverse proxy หน้า Backoffice ที่ 127.0.0.1:8000)
+# TODO 1 ติดตั้ง package nginx                                   (ansible.builtin.apt)
+# TODO 2 วาง templates/backoffice.conf.j2 ไปที่ /etc/nginx/sites-available/backoffice.conf mode 0644
+#        (ansible.builtin.template) แล้ว notify: Nginx config changed
+# TODO 3 symlink sites-available/backoffice.conf → sites-enabled/backoffice.conf (ansible.builtin.file state link) + notify
+# TODO 4 ลบ /etc/nginx/sites-enabled/default (state absent) + notify
+# TODO 5 service nginx started และ enabled                      (ansible.builtin.service)
+[]

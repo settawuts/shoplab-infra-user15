@@ -1,0 +1,92 @@
+# Day 2: CI แสดง terraform plan ของ envs/dev และ envs/prod บนทุก PR
+# ต้องตั้ง Repository variables / secret ตามที่ day2/setup.sh แสดง
+# Azure เข้าผ่าน OIDC (Workload identity federation) ไปยัง Managed Identity ของผู้เรียน
+# ที่มีแค่สิทธิ์ Reader บน RG + อ่าน state (ไม่มี secret ของ Azure ใน GitHub)
+name: terraform-plan
+
+on:
+  pull_request:
+    paths:
+      - "day2/envs/**"
+      - "modules/**"
+
+permissions:
+  id-token: write
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: tf-plan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - env: dev
+            varfile: phase-b-k3s.tfvars
+          - env: prod
+            varfile: prod.tfvars
+    defaults:
+      run:
+        working-directory: day2/envs/${{ matrix.env }}
+    env:
+      TF_IN_AUTOMATION: "1"
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_student_id: ${{ vars.STUDENT_ID }}
+      TF_VAR_student_num: ${{ vars.STUDENT_NUM }}
+      TF_VAR_resource_group_name: rg-shoplab-${{ vars.STUDENT_ID }}
+      TF_VAR_lab_domain: ${{ vars.LAB_DOMAIN }}
+      TF_VAR_cloudflare_zone_id: ${{ vars.CLOUDFLARE_ZONE_ID }}
+      TF_VAR_ssh_public_key: ${{ vars.SSH_PUBLIC_KEY }}
+      TF_VAR_admin_cidr: ${{ vars.ADMIN_CIDR || '192.0.2.10/32' }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+
+      - uses: terraform-linters/setup-tflint@v4
+
+      - name: fmt
+        run: terraform fmt -check -recursive ../../..
+
+      - name: init
+        run: >-
+          terraform init -input=false
+          -backend-config="resource_group_name=${{ vars.TFSTATE_RG }}"
+          -backend-config="storage_account_name=${{ vars.TFSTATE_ACCOUNT }}"
+          -backend-config="container_name=tfstate-${{ vars.STUDENT_ID }}"
+          -backend-config="key=day2-${{ matrix.env }}.tfstate"
+          -backend-config="use_oidc=true"
+
+      - name: validate
+        run: terraform validate -no-color
+
+      - name: tflint
+        run: tflint --init && tflint --format compact
+
+      - name: plan
+        run: |
+          terraform plan -input=false -no-color -lock=false -var-file=${{ matrix.varfile }} -out=tfplan
+          terraform show -no-color tfplan > plan.txt
+
+      - name: Comment plan on PR
+        uses: actions/github-script@v7
+        env:
+          ENV_NAME: ${{ matrix.env }}
+        with:
+          script: |
+            const fs = require('fs');
+            const plan = fs.readFileSync('day2/envs/' + process.env.ENV_NAME + '/plan.txt', 'utf8');
+            const body = '### terraform plan: `' + process.env.ENV_NAME + '`\n<details><summary>show plan</summary>\n\n```\n'
+              + plan.slice(-60000) + '\n```\n</details>';
+            await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });

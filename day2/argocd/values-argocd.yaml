@@ -1,0 +1,23 @@
+# Argo CD แบบประหยัด resource สำหรับ k3s เครื่องเดียว (Standard_D2s_v3 8 GB)
+dex:
+  enabled: false
+notifications:
+  enabled: false
+configs:
+  params:
+    server.insecure: true   # เข้าผ่าน kubectl port-forward ใน Codespace
+controller:
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+repoServer:
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+server:
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+applicationSet:
+  resources:
+    requests: { cpu: 25m, memory: 64Mi }
+redis:
+  resources:
+    requests: { cpu: 25m, memory: 32Mi }

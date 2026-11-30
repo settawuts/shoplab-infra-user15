@@ -1,0 +1,17 @@
+#!/bin/bash
+# ShopLab storefront (static) สำหรับ Day 1-2
+set -euxo pipefail
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -y
+apt-get install -y nginx
+cat > /var/www/html/index.html <<'HTML'
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><title>ShopLab · ${student_id}</title>
+<style>body{font-family:sans-serif;margin:3rem;color:#1a1d26}h1{color:#7b42bc}.tag{display:inline-block;background:#f1eafa;padding:.2rem .6rem;border-radius:1rem}</style>
+</head><body>
+<h1>ShopLab · ${student_id}</h1>
+<p>Storefront พร้อมใช้งาน: สร้างด้วย Terraform</p>
+<p><span class="tag">host: ${host}</span> <span class="tag">role: ${role}</span></p>
+</body></html>
+HTML
+systemctl enable --now nginx

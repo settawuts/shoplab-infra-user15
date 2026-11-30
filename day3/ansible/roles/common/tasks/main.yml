@@ -1,0 +1,36 @@
+---
+- name: รอ cloud-init ทำงานเสร็จ (ป้องกัน apt lock ตอนเครื่องเพิ่งบูต)
+  ansible.builtin.command: cloud-init status --wait
+  register: common_cloud_init
+  changed_when: false
+  failed_when: common_cloud_init.rc not in [0, 2]   # 2 = เสร็จแต่มี warning
+
+- name: ติดตั้ง package พื้นฐาน
+  ansible.builtin.apt:
+    name: "{{ common_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: ตั้ง timezone
+  community.general.timezone:
+    name: "{{ common_timezone }}"
+
+- name: สร้างผู้ใช้ทีม ShopLab
+  ansible.builtin.user:
+    name: "{{ item.name }}"
+    groups: "{{ item.groups | default(omit) }}"
+    append: true
+    shell: /bin/bash
+  loop: "{{ common_users }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: ปรับ sysctl
+  ansible.posix.sysctl:
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+    sysctl_set: true
+    state: present
+  loop: "{{ common_sysctl | dict2items }}"

@@ -1,0 +1,9 @@
+---
+common_packages: [acl, curl, htop, unzip, jq, chrony]
+common_timezone: Asia/Bangkok
+common_users:
+  - { name: shopops, groups: [sudo] }
+  - { name: shopdev }
+common_sysctl:
+  vm.swappiness: 10
+  net.core.somaxconn: 1024

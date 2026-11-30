@@ -1,0 +1,98 @@
+---
+- name: ติดตั้ง PostgreSQL
+  ansible.builtin.apt:
+    name: [postgresql, python3-psycopg2]
+    state: present
+
+- name: หาเวอร์ชันของ PostgreSQL
+  ansible.builtin.find:
+    paths: /etc/postgresql
+    file_type: directory
+    recurse: false
+  register: postgresql_dirs
+
+- name: ตั้งค่า path ของ config
+  ansible.builtin.set_fact:
+    postgresql_conf_dir: "{{ (postgresql_dirs.files | map(attribute='path') | sort | last) }}/main"
+
+- name: เปิดรับการเชื่อมต่อจาก network
+  ansible.builtin.lineinfile:
+    path: "{{ postgresql_conf_dir }}/postgresql.conf"
+    regexp: "^#?listen_addresses"
+    line: "listen_addresses = '*'"
+  notify: Restart postgresql
+
+- name: อนุญาตเฉพาะ web tier ใน pg_hba
+  community.postgresql.postgresql_pg_hba:
+    dest: "{{ postgresql_conf_dir }}/pg_hba.conf"
+    contype: host
+    databases: "{{ shop_db_name }}"
+    users: "{{ shop_db_user }}"
+    source: "{{ item }}/32"
+    method: scram-sha-256
+  loop: "{{ postgresql_allowed_hosts }}"
+  notify: Reload postgresql
+
+- name: เปิด service
+  ansible.builtin.service:
+    name: postgresql
+    state: started
+    enabled: true
+
+- name: ใช้ config ใหม่ก่อนสร้าง database
+  ansible.builtin.meta: flush_handlers
+
+- name: สร้าง user ของ backoffice (password จาก Vault)
+  community.postgresql.postgresql_user:
+    name: "{{ shop_db_user }}"
+    password: "{{ shop_db_password }}"
+  become: true
+  become_user: postgres
+  no_log: true
+
+- name: สร้าง database
+  community.postgresql.postgresql_db:
+    name: "{{ shop_db_name }}"
+    owner: "{{ shop_db_user }}"
+  become: true
+  become_user: postgres
+
+- name: สร้างตาราง orders
+  community.postgresql.postgresql_table:
+    db: "{{ shop_db_name }}"
+    name: orders
+    owner: "{{ shop_db_user }}"
+    columns:
+      - id serial primary key
+      - customer text not null
+      - item text not null
+      - amount numeric(10,2) not null
+      - status text not null default 'paid'
+  become: true
+  become_user: postgres
+
+- name: ใส่ข้อมูลตัวอย่าง (ครั้งเดียว)
+  community.postgresql.postgresql_query:
+    db: "{{ shop_db_name }}"
+    query: >-
+      INSERT INTO orders (id, customer, item, amount, status) VALUES
+      (1,'alice','Mechanical Keyboard',2490,'paid'),
+      (2,'bob','USB-C Hub',890,'shipped'),
+      (3,'carol','27-inch Monitor',7990,'pending')
+      ON CONFLICT (id) DO NOTHING
+  become: true
+  become_user: postgres
+  register: postgresql_seed
+  changed_when: postgresql_seed.rowcount | int > 0
+
+- name: ตรวจสุขภาพ database
+  ansible.builtin.command: pg_isready -h 127.0.0.1 -p 5432
+  register: postgresql_ready
+  changed_when: false
+  failed_when: false
+
+- name: Assert PostgreSQL พร้อมใช้งาน
+  ansible.builtin.assert:
+    that: postgresql_ready.rc == 0
+    fail_msg: "PostgreSQL ยังไม่พร้อม: {{ postgresql_ready.stdout }}"
+    success_msg: "{{ postgresql_ready.stdout }}"
