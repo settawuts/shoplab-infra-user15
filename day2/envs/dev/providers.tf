@@ -18,3 +18,4 @@ locals {
 
 # อ่าน token จาก env CLOUDFLARE_API_TOKEN (Codespaces secret / GitHub Actions secret)
 provider "cloudflare" {}
+

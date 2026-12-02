@@ -31,11 +31,12 @@ load_env() {
   done
   [[ "${LOGIN_ONLY:-0}" == 1 ]] && return 0
   # STUDENT_ID = ส่วนหน้า @ ของ account ที่ login (user07@irobiztraining.onmicrosoft.com → user07)
-  local upn
+  local upn upn_lower
   upn=$(az account show --query user.name -o tsv 2>/dev/null) || die "ยังไม่ได้ login: รัน bash scripts/az-login.sh"
-  upn="${upn,,}"
-  if [[ -z "${STUDENT_ID:-}" ]]; then STUDENT_ID="${upn%%@*}"
-  elif [[ "${upn%%@*}" != "$STUDENT_ID" ]]; then warn "lab.env STUDENT_ID=$STUDENT_ID แต่ login เป็น $upn"; fi
+  # แปลงเป็นตัวพิมพ์เล็กแบบเข้ากันได้กับ bash 3.2 (macOS)
+  upn_lower="$(printf '%s' "$upn" | tr '[:upper:]' '[:lower:]')"
+  if [[ -z "${STUDENT_ID:-}" ]]; then STUDENT_ID="${upn_lower%%@*}"
+  elif [[ "${upn_lower%%@*}" != "$STUDENT_ID" ]]; then warn "lab.env STUDENT_ID=$STUDENT_ID แต่ login เป็น $upn"; fi
   [[ "$STUDENT_ID" =~ ^user(0[1-9]|[12][0-9]|3[01])$ ]] || die "STUDENT_ID ต้องเป็น user01-user31 ตอนนี้คือ '$STUDENT_ID'"
   STUDENT_NUM=$((10#${STUDENT_ID#user}))
   ARM_TENANT_ID=$(az account show --query tenantId -o tsv)

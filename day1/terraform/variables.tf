@@ -8,6 +8,8 @@ variable "student_id" {
   }
 }
 
+
+# เลขของผู้เรียน ใช้กำหนด CIDR 10.<num>.0.0/16
 variable "student_num" {
   description = "เลขของผู้เรียน ใช้กำหนด CIDR 10.<num>.0.0/16"
   type        = number
